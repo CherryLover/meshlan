@@ -246,7 +246,30 @@ go test ./...
 go vet ./...
 ```
 
-### 初始化主服务端
+### 一键部署主服务端（推荐）
+
+`cmd/meshlan/deploy/install-mesh-server.sh` 会自动完成安装 Nebula（校验 SHA-256）、
+编译或安装 MeshLAN 二进制、初始化控制面、写入 systemd 单元、放行 ufw/firewalld 端口，
+并在启动后同时校验控制面和 Nebula overlay 是否真正就绪：
+
+```bash
+sudo bash cmd/meshlan/deploy/install-mesh-server.sh \
+  --endpoint 203.0.113.10 \
+  --nebula-port 4242 \
+  --pairing-port 8443
+```
+
+省略 `--endpoint` 时会自动探测公网 IP。常用选项：`--binary` 使用预编译二进制而不从源码
+编译，`--subnet` 指定虚拟网段，`--dry-run` 只检查环境不做任何修改，`--skip-firewall`
+和 `--skip-service` 跳过对应步骤，完整列表见 `--help`。
+
+脚本可重复执行：检测到已存在的状态文件时会保留原有 CA、证书和已配对设备，只重装服务并重启。
+配对哈希与管理令牌只打印在终端，不落盘。
+
+> 若主机不是 systemd 环境（容器、WSL 等），脚本会回退为托管进程启动，此时没有开机自启和
+> 自动重启，仅建议用于验证。
+
+### 手动初始化主服务端
 
 以下仅为示例；请替换公网地址、端口和文件路径：
 

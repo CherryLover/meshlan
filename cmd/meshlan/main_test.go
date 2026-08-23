@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -579,6 +581,25 @@ func TestCertificateFingerprintPatternSupportsV2JSON(t *testing.T) {
 	match := certificateFingerprintPattern.FindStringSubmatch(`{"fingerprint": "` + value + `",`)
 	if len(match) != 2 || match[1] != value {
 		t.Fatalf("fingerprint not parsed: %#v", match)
+	}
+}
+
+func TestNebulaListenHostMatchesHostIPv6Support(t *testing.T) {
+	expected := "0.0.0.0"
+	if listener, err := net.ListenPacket("udp6", "[::]:0"); err == nil {
+		_ = listener.Close()
+		expected = "::"
+	}
+	if host := nebulaListenHost(); host != expected {
+		t.Fatalf("listen host = %q, want %q", host, expected)
+	}
+	lighthouseConfig := renderLighthouseConfig("ca.crt", "host.crt", "host.key", 8080, nil)
+	if !strings.Contains(lighthouseConfig, fmt.Sprintf("  host: %q\n", expected)) {
+		t.Fatalf("lighthouse listen host missing %q:\n%s", expected, lighthouseConfig)
+	}
+	nodeConfig := renderNodeLighthouseConfig(MeshNodeAgentState{NebulaPort: 4242})
+	if !strings.Contains(nodeConfig, fmt.Sprintf("  host: %q\n", expected)) {
+		t.Fatalf("node listen host missing %q:\n%s", expected, nodeConfig)
 	}
 }
 

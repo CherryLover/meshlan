@@ -234,7 +234,34 @@ meshlan-nebula-node-linux-arm64
 SHA256SUMS.txt
 ```
 
-### Initialize the main server
+### One-command server deployment (recommended)
+
+`cmd/meshlan/deploy/install-mesh-server.sh` installs Nebula (with SHA-256 verification),
+builds or installs the MeshLAN binary, initializes the control plane, writes the systemd
+unit, opens ufw/firewalld ports, and then verifies that both the control plane and the
+Nebula overlay actually came up:
+
+```bash
+sudo bash cmd/meshlan/deploy/install-mesh-server.sh \
+  --endpoint 203.0.113.10 \
+  --nebula-port 4242 \
+  --pairing-port 8443
+```
+
+The public IP is auto-detected when `--endpoint` is omitted. Useful options: `--binary`
+to install a prebuilt binary instead of compiling, `--subnet` for the overlay range,
+`--dry-run` to check the environment without changing anything, and `--skip-firewall` /
+`--skip-service`. Run `--help` for the full list.
+
+The script is safe to re-run: when an existing state file is found it keeps the current
+CA, certificates, and enrolled devices, and only reinstalls and restarts the service.
+The pairing hash and admin token are printed to the terminal only, never written to disk.
+
+> On hosts without systemd (containers, WSL) the script falls back to a supervised
+> foreground process. That mode has no boot persistence or auto-restart and is intended
+> for verification only.
+
+### Initialize the main server manually
 
 Replace the example addresses, ports, and paths:
 

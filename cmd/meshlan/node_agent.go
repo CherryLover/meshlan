@@ -90,7 +90,7 @@ lighthouse:
   hosts: []
 
 listen:
-  host: "::"
+  host: "%s"
   port: %d
 
 punchy:
@@ -122,7 +122,7 @@ firewall:
 logging:
   level: info
   format: text
-`, yamlPath(state.CACertificatePath), yamlPath(state.CertificatePath), yamlPath(state.PrivateKeyPath), renderBlocklistYAML(state.RevokedFingerprints), state.NebulaPort)
+`, yamlPath(state.CACertificatePath), yamlPath(state.CertificatePath), yamlPath(state.PrivateKeyPath), renderBlocklistYAML(state.RevokedFingerprints), nebulaListenHost(), state.NebulaPort)
 }
 
 func serverNodeServe(args []string) error {

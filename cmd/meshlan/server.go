@@ -376,6 +376,18 @@ func serverInit(args []string) error {
 	return nil
 }
 
+// nebulaListenHost 返回 Nebula UDP 监听地址。双栈主机使用 "::" 可同时接受 IPv4 和
+// IPv6；但内核禁用 IPv6 的主机上绑定 "::" 会直接失败并让 Nebula 退出，此时回退到
+// 仅 IPv4 监听。
+func nebulaListenHost() string {
+	listener, err := net.ListenPacket("udp6", "[::]:0")
+	if err != nil {
+		return "0.0.0.0"
+	}
+	_ = listener.Close()
+	return "::"
+}
+
 func renderLighthouseConfig(ca, cert, key string, port int, revokedFingerprints []string) string {
 	return fmt.Sprintf(`pki:
   ca: %s
@@ -392,7 +404,7 @@ lighthouse:
   hosts: []
 
 listen:
-  host: "::"
+  host: "%s"
   port: %d
   windows_bypass_wdf: true
 
@@ -426,7 +438,7 @@ firewall:
 logging:
   level: info
   format: text
-`, yamlPath(ca), yamlPath(cert), yamlPath(key), renderBlocklistYAML(revokedFingerprints), port)
+`, yamlPath(ca), yamlPath(cert), yamlPath(key), renderBlocklistYAML(revokedFingerprints), nebulaListenHost(), port)
 }
 
 type rateLimiter struct {
